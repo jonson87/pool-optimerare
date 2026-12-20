@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Svenska Spel Pool-Optimerare — Topptipset, Powerplay, Stryktipset &amp; Europatipset</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0B1120',
+            cardbg: '#111827',
+            bordercol: '#1E293B',
+            emeraldpos: '#10B981',
+            amberwarn: '#F59E0B',
+            roseneg: '#F43F5E',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #E2E8F0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .input-cell {
+      background-color: #0B1120;
+      border: 1px solid #1E293B;
+      color: #F8FAFC;
+      border-radius: 0.375rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-cell:focus {
+      outline: none;
+      border-color: #10B981;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+    .game-tab {
+      transition: all 0.15s ease;
+    }
+    .game-tab.active {
+      background-color: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #10B981;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Paste Modal (CSV + Raw Svenska Spel text) -->
+  <div id="paste-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#111827] border border-[#1E293B] rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#1E293B]">
+        <div>
+          <h3 class="text-base font-semibold text-white">Klistra in matcher (CSV eller råtext från Svenska Spel)</h3>
+          <p id="paste-modal-subtitle" class="text-xs text-slate-400 mt-0.5">Stöder både CSV-rader och direkt kopierad text från kupongsidan.</p>
+        </div>
+        <button id="close-paste-modal" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-400 bg-[#0B1120] border border-[#1E293B] rounded-lg p-3 num">
+          <div>
+            <div class="text-slate-200 font-semibold mb-1">1. CSV / Tab / Semikolon:</div>
+            Lag A - Lag B, 1.85, 3.60, 4.20, 52, 29, 19<br/>
+            <span class="text-slate-500">Hanterar både punkt och komma i odds.</span>
+          </div>
+          <div>
+            <div class="text-slate-200 font-semibold mb-1">2. Råtext från Svenska Spel:</div>
+            Markera matchlistan på kupongen, kopiera &amp; klistra in rakt av. Parsern letar upp lag, %-tal och 1X2-odds automatiskt.
+          </div>
+        </div>
+        <textarea id="paste-input" rows="10" placeholder="Klistra in dina matcher här..." class="w-full input-cell p-3 text-xs num resize-y"></textarea>
+        <div id="paste-error" class="hidden text-xs text-[#F43F5E] bg-rose-950/40 border border-rose-500/30 rounded-lg px-3 py-2"></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-[#0B1120]/60 border-t border-[#1E293B]">
+        <button id="cancel-paste-btn" class="px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition">Avbryt</button>
+        <button id="apply-paste-btn" class="px-4 py-2 text-xs font-semibold bg-[#10B981] hover:bg-emerald-400 text-slate-950 rounded-lg transition">Läs in matcher</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Game Selector -->
+  <header class="border-b border-[#1E293B] bg-[#111827]/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-[#10B981] font-mono font-bold text-sm">
+            EV
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Svenska Spel Pool-Optimerare</h1>
+              <span id="header-space-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-500/10 text-[#10B981] border border-emerald-500/20">
+                3⁸ = 6 561 rader
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Kvantitativ EV-analys, Poisson pott-tak &amp; färdig .txt-export för Externa systemspel</p>
+          </div>
+        </div>
+
+        <!-- Live Pot & Status -->
+        <div class="flex items-center gap-2 text-xs">
+          <div id="calc-spinner" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[#F59E0B] font-medium">
+            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+            <span id="calc-spinner-text">Beräknar...</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-[#0B1120] border border-[#1E293B] flex items-center gap-2">
+            <span id="header-pott-label" class="text-slate-400">Topp-pott:</span>
+            <span id="header-pott" class="num font-semibold text-white">—</span>
+            <span id="header-rtp" class="num text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-[#10B981]">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+          <button data-game="topptipset" class="game-tab active px-3.5 py-2 rounded-lg border border-[#1E293B] bg-[#0B1120] text-xs font-semibold flex items-center justify-center gap-2">
+            <span>Topptipset</span>
+            <span class="num text-[10px] opacity-75">8m · 70%</span>
+          </button>
+          <button data-game="powerplay" class="game-tab px-3.5 py-2 rounded-lg border border-[#1E293B] bg-[#0B1120] text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2">
+            <span>Powerplay</span>
+            <span class="num text-[10px] opacity-75">8m · 70%</span>
+          </button>
+          <button data-game="stryktipset" class="game-tab px-3.5 py-2 rounded-lg border border-[#1E293B] bg-[#0B1120] text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2">
+            <span>Stryktipset</span>
+            <span class="num text-[10px] opacity-75">13m · 65%</span>
+          </button>
+          <button data-game="europatipset" class="game-tab px-3.5 py-2 rounded-lg border border-[#1E293B] bg-[#0B1120] text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2">
+            <span>Europatipset</span>
+            <span class="num text-[10px] opacity-75">13m · 65%</span>
+          </button>
+        </div>
+
+        <!-- Topptipset Sub-variant Selector -->
+        <div id="topptipset-variant-wrap" class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-400">Koppling:</span>
+          <div class="inline-flex rounded-lg bg-[#0B1120] border border-[#1E293B] p-0.5">
+            <button data-variant="Europa" class="variant-btn px-2.5 py-1 rounded-md font-medium bg-emerald-500/20 text-[#10B981]">Europa</button>
+            <button data-variant="Stryk" class="variant-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white">Stryk</button>
+            <button data-variant="Fristående" class="variant-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white">Fristående</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 1. Omgångsparametrar & Strategi -->
+    <section class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-mono font-semibold flex items-center justify-center text-slate-300">1</span>
+          <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Omgångsparametrar &amp; Strategi</h2>
+        </div>
+        <div id="tier-info-badge" class="text-[11px] text-slate-400 num">
+          1 vinstgrupp: 8 rätt (70% återbetalning)
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div>
+          <label for="param-turnover" class="block text-[11px] font-medium text-slate-400 mb-1">Omsättning (kr)</label>
+          <input id="param-turnover" type="number" step="50000" min="1000" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-extra" id="label-extra" class="block text-[11px] font-medium text-slate-400 mb-1">Extrapengar / Jackpot (kr)</label>
+          <input id="param-extra" type="number" step="50000" min="0" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-budget" class="block text-[11px] font-medium text-slate-400 mb-1">Antal enkelrader (1–1000)</label>
+          <input id="param-budget" type="number" step="1" min="1" max="1000" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-stake" class="block text-[11px] font-medium text-slate-400 mb-1">Radinsats (kr)</label>
+          <select id="param-stake" class="w-full input-cell px-2.5 py-2 text-sm num">
+            <option value="1">1 kr</option>
+            <option value="2">2 kr</option>
+            <option value="3">3 kr</option>
+            <option value="5">5 kr</option>
+            <option value="10">10 kr</option>
+          </select>
+        </div>
+        <div>
+          <label for="param-kappa" class="flex items-center gap-1 text-[11px] font-medium text-slate-400 mb-1" title="Justerar λ = κ · Omsättning · S(r) för att kalibrera mot verkliga utdelningar">
+            <span>Korrelationsfaktor (κ)</span>
+            <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-800 text-[10px] text-slate-300 cursor-help">?</span>
+          </label>
+          <input id="param-kappa" type="number" step="0.05" min="0.20" max="3.00" value="1.00" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-norm" class="block text-[11px] font-medium text-slate-400 mb-1">Normalisering (1X2)</label>
+          <select id="param-norm" class="w-full input-cell px-2.5 py-2 text-xs sm:text-sm">
+            <option value="power" selected>Power-metoden (k &gt; 1)</option>
+            <option value="shin">Shin's metod (z)</option>
+            <option value="prop">Proportionell</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Second row: Strategy & Trigger -->
+      <div class="mt-3 pt-3 border-t border-[#1E293B] grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-4">
+          <label for="param-strategy" class="block text-[11px] font-medium text-slate-400 mb-1">Urvalsstrategi för enkelrader</label>
+          <select id="param-strategy" class="w-full input-cell px-2.5 py-2 text-xs sm:text-sm">
+            <option value="balanced" selected>Balanserad — EV × √P (default, bäst balans)</option>
+            <option value="max_ev">Max EV — Ren väntevärdesmaximering</option>
+            <option value="kelly">Träffchans — EV × P (fler favoriter)</option>
+          </select>
+        </div>
+        <div class="md:col-span-4 flex items-center h-[38px]">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="param-only-pos-ev" type="checkbox" class="w-4 h-4 rounded border-slate-600 bg-[#0B1120] text-[#10B981] focus:ring-emerald-500/40" />
+            <span class="text-xs sm:text-sm text-slate-200 font-medium">Endast rader med EV &gt; 1,00 kr efter felmarginal</span>
+          </label>
+        </div>
+        <div class="md:col-span-4 flex items-center justify-end gap-2">
+          <span id="calc-time-badge" class="text-[11px] num text-slate-500"></span>
+          <button id="btn-recalc" class="px-4 py-2 text-xs font-semibold bg-[#10B981] hover:bg-emerald-400 text-slate-950 rounded-lg transition">
+            Beräkna nu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Matchtabell -->
+    <section class="bg-[#111827] border border-[#1E293B] rounded-xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-[#1E293B] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-mono font-semibold flex items-center justify-center text-slate-300">2</span>
+          <h2 id="matches-section-title" class="text-sm font-semibold text-white uppercase tracking-wider">Kupongdata (8 matcher)</h2>
+          <span id="search-space-live" class="text-xs num text-slate-400 ml-1"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="open-paste-modal" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Klistra in matcher
+          </button>
+          <button id="load-example-btn" class="px-3 py-1.5 text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-[#F59E0B] border border-amber-500/30 rounded-lg transition">
+            Återställ exempelkupong
+          </button>
+          <button id="reset-locks-btn" class="px-3 py-1.5 text-xs font-medium bg-[#0B1120] hover:bg-slate-800 text-slate-300 border border-[#1E293B] rounded-lg transition">
+            Återställ lås
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1040px]">
+          <thead>
+            <tr class="border-b border-[#1E293B] bg-[#0B1120]/70 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 px-3 w-10 text-center">#</th>
+              <th class="py-2.5 px-3 min-w-[190px]">Match</th>
+              <th class="py-2.5 px-1.5 text-center">Odds 1</th>
+              <th class="py-2.5 px-1.5 text-center">Odds X</th>
+              <th class="py-2.5 px-1.5 text-center">Odds 2</th>
+              <th class="py-2.5 px-1.5 text-center">Streck 1%</th>
+              <th class="py-2.5 px-1.5 text-center">Streck X%</th>
+              <th class="py-2.5 px-1.5 text-center">Streck 2%</th>
+              <th class="py-2.5 px-2 text-right">Marg.</th>
+              <th class="py-2.5 px-3 text-center">Sann p %</th>
+              <th class="py-2.5 px-3 text-center">Värdekvot (p/s)</th>
+              <th class="py-2.5 px-3 text-center">Filter [1][X][2]</th>
+            </tr>
+          </thead>
+          <tbody id="matches-tbody" class="divide-y divide-[#1E293B]/70 text-xs">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. KPI-kort -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total insats</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-cost" class="text-xl sm:text-2xl font-bold num text-white">—</span>
+        </div>
+        <div id="kpi-rows-sub" class="mt-1 text-[11px] num text-slate-400">—</div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+        <div id="kpi-prob-title" class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Samlad träffchans</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-prob" class="text-xl sm:text-2xl font-bold num text-white">—</span>
+        </div>
+        <div id="kpi-one-in" class="mt-1 text-[11px] num text-slate-400">—</div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Snitt-EV / Återbetalning</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-ev" class="text-xl sm:text-2xl font-bold num text-[#10B981]">—</span>
+          <span id="kpi-roi" class="text-xs font-semibold num px-1.5 py-0.5 rounded bg-emerald-500/10 text-[#10B981]">—</span>
+        </div>
+        <div id="kpi-ev-sub" class="mt-1 text-[11px] text-slate-400">Per satsad krona</div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+        <div id="kpi-payout-title" class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Snittutdelning vid vinst</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-payout" class="text-xl sm:text-2xl font-bold num text-[#F59E0B]">—</span>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-500">Sannolikhetsviktad (Poisson)</div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 col-span-2 lg:col-span-1">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Effektiv återbetalning</div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-eff-rtp" class="text-xl sm:text-2xl font-bold num text-white">—</span>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-500">Inkl. jackpot / extrapengar</div>
+      </div>
+    </section>
+
+    <!-- Beslutsstöd -->
+    <section class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5">
+      <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Beslutsstöd</h2>
+      <p class="text-xs text-slate-400 mt-1 mb-4">Håller fördelen när sannolikheterna kan vara fel, och hur stor insats tål kassan?</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+        <div>
+          <label for="param-err" class="block text-[11px] font-medium text-slate-400 mb-1">Felmarginal per match (±%-enheter)</label>
+          <input id="param-err" type="number" step="0.5" min="0" max="10" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-bankroll" class="block text-[11px] font-medium text-slate-400 mb-1">Spelkassa (kr)</label>
+          <input id="param-bankroll" type="number" step="1000" min="0" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+        <div>
+          <label for="param-kelly" class="block text-[11px] font-medium text-slate-400 mb-1">Andel av Kelly</label>
+          <select id="param-kelly" class="w-full input-cell px-2.5 py-2 text-sm num">
+            <option value="0.25">En fjärdedel</option>
+            <option value="0.5">Hälften</option>
+          </select>
+        </div>
+        <div>
+          <label for="param-cap" class="block text-[11px] font-medium text-slate-400 mb-1">Tak per omgång (% av kassan)</label>
+          <input id="param-cap" type="number" step="0.5" min="0" max="100" class="w-full input-cell px-2.5 py-2 text-sm num" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[#0B1120] border border-[#1E293B] rounded-lg p-3">
+          <div class="text-[11px] font-medium text-slate-400">EV efter felmarginal</div>
+          <div id="dec-safe" class="mt-1 text-lg font-bold num text-white">—</div>
+          <div id="dec-safe-sub" class="mt-1 text-[11px] text-slate-400"></div>
+        </div>
+        <div class="bg-[#0B1120] border border-[#1E293B] rounded-lg p-3">
+          <div class="text-[11px] font-medium text-slate-400">Högsta insats enligt Kelly</div>
+          <div id="dec-kelly" class="mt-1 text-lg font-bold num text-white">—</div>
+          <div id="dec-kelly-sub" class="mt-1 text-[11px] text-slate-400"></div>
+        </div>
+        <div class="bg-[#0B1120] border border-[#1E293B] rounded-lg p-3">
+          <div class="text-[11px] font-medium text-slate-400">Chans att gå plus på omgången</div>
+          <div id="dec-profit" class="mt-1 text-lg font-bold num text-white">—</div>
+          <div id="dec-profit-sub" class="mt-1 text-[11px] text-slate-400"></div>
+        </div>
+        <div class="bg-[#0B1120] border border-[#1E293B] rounded-lg p-3">
+          <div class="text-[11px] font-medium text-slate-400">Omgångar för att skilja fördel från tur</div>
+          <div id="dec-rounds" class="mt-1 text-lg font-bold num text-white">—</div>
+          <div id="dec-rounds-sub" class="mt-1 text-[11px] text-slate-400"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Visualiseringar: Log-Log Scatter + Systemprofil -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Scatter Plot -->
+      <div class="lg:col-span-7 bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Sannolikhet P mot förväntad utdelning (log-log)</h3>
+            <p class="text-xs text-slate-400">Visar pott-taket (streckad linje) och var dina valda rader landar i risk/belöning</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>Valda rader</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500/60"></span>Kandidatpool</span>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[320px] sm:min-h-[360px] w-full bg-[#0B1120] border border-[#1E293B] rounded-lg overflow-hidden">
+          <canvas id="scatter-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div id="scatter-tooltip" class="hidden pointer-events-none absolute z-20 bg-[#111827]/95 border border-slate-700 rounded-lg px-3 py-2 shadow-xl text-xs">
+            <div id="tt-row" class="num font-bold text-white tracking-wider mb-1"></div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px]">
+              <span class="text-slate-400">Sannolikhet P:</span><span id="tt-prob" class="num text-right text-slate-200"></span>
+              <span class="text-slate-400">Utdelning:</span><span id="tt-payout" class="num text-right text-amber-400"></span>
+              <span id="tt-ev-label" class="text-slate-400">EV (topp):</span><span id="tt-ev" class="num text-right font-semibold"></span>
+              <span id="tt-ev-tot-label" class="text-slate-400 hidden">EV (totalt):</span><span id="tt-ev-tot" class="num text-right font-semibold text-[#10B981] hidden"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Systemprofil per match -->
+      <div class="lg:col-span-5 bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5 flex flex-col">
+        <div class="mb-3">
+          <h3 class="text-sm font-semibold text-white">Systemprofil per match</h3>
+          <p class="text-xs text-slate-400">Valda raders fördelning (<span class="text-[#10B981]">1</span>/<span class="text-[#F59E0B]">X</span>/<span class="text-sky-400">2</span>) mot sann <span class="num">p</span> och streck <span class="num">s</span></p>
+        </div>
+        <div id="profile-container" class="space-y-2 flex-1 max-h-[380px] overflow-y-auto pr-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Valda enkelrader & Svenska Spel .txt-export -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Valda enkelrader -->
+      <div class="lg:col-span-7 bg-[#111827] border border-[#1E293B] rounded-xl overflow-hidden flex flex-col">
+        <div class="p-4 sm:p-5 border-b border-[#1E293B] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Valda enkelrader</h3>
+            <p class="text-xs text-slate-400">Klicka på kolumnrubrikerna för att sortera</p>
+          </div>
+          <span id="table-count-badge" class="text-xs num px-2.5 py-1 rounded-md bg-[#0B1120] border border-[#1E293B] text-slate-300">0 rader</span>
+        </div>
+        <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-[#0B1120] border-b border-[#1E293B] text-[11px] uppercase tracking-wider text-slate-400 z-10">
+              <tr>
+                <th class="py-2.5 px-2.5 w-9 text-center">#</th>
+                <th class="py-2.5 px-2.5">Rad</th>
+                <th class="py-2.5 px-2.5 text-right cursor-pointer hover:text-white select-none" data-sort="prob">P(r) ↕</th>
+                <th class="py-2.5 px-2.5 text-right cursor-pointer hover:text-white select-none" data-sort="payout">Utdelning ↕</th>
+                <th id="th-ev-top" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-white select-none" data-sort="evTop">EV ↕</th>
+                <th id="th-ev-tot" class="py-2.5 px-2.5 text-right cursor-pointer hover:text-white select-none hidden" data-sort="evTotal">EV tot ↕</th>
+              </tr>
+            </thead>
+            <tbody id="selected-rows-tbody" class="divide-y divide-[#1E293B]/60 text-xs">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Export till Svenska Spel -->
+      <div class="lg:col-span-5 bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5 flex flex-col">
+        <div class="mb-3">
+          <h3 class="text-sm font-semibold text-white">Export till Svenska Spel (.txt)</h3>
+          <p class="text-xs text-slate-400">100 % giltigt format för <em>Externa systemspel</em></p>
+        </div>
+
+        <!-- Smart Header Paste + Omgångsnummer -->
+        <div id="export-meta-controls" class="space-y-2.5 mb-3 p-3 rounded-lg bg-[#0B1120] border border-[#1E293B]">
+          <div>
+            <label for="smart-header-paste" class="block text-[11px] font-medium text-emerald-400 mb-1">
+              Smart rubrik-inklistring (från svenskaspel.se/tt/matchlist/topptipset)
+            </label>
+            <input id="smart-header-paste" type="text" placeholder="T.ex. Topptipset,Europa,Omg=1894,Insats=1"
+              class="w-full input-cell px-2.5 py-1.5 text-xs num" />
+          </div>
+          <div id="omg-input-wrap" class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="param-omg" class="block text-[11px] font-medium text-slate-400 mb-1">Omgångsnummer (Omg=)</label>
+              <input id="param-omg" type="text" value="1894" placeholder="t.ex. 1894" class="w-full input-cell px-2.5 py-1.5 text-xs num" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Aktiv rubrikrad</label>
+              <div id="live-header-badge" class="px-2.5 py-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] num text-[#10B981] truncate">
+                Topptipset,Europa,Omg=1894,Insats=1
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <pre id="export-preview" class="flex-1 min-h-[210px] max-h-[270px] overflow-auto bg-[#0B1120] border border-[#1E293B] rounded-lg p-3 text-xs num text-emerald-300/90 leading-relaxed"></pre>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-download-txt" class="sm:col-span-2 w-full py-2.5 px-4 bg-[#10B981] hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm rounded-lg transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Ladda ner .txt för Svenska Spel
+          </button>
+          <button id="btn-copy-txt" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs rounded-lg transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Kopiera rader
+          </button>
+          <button id="btn-export-json" class="w-full py-2 px-3 bg-[#0B1120] hover:bg-slate-800 text-slate-300 border border-[#1E293B] font-medium text-xs rounded-lg transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Exportera JSON-logg
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loggbok -->
+    <section class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Loggbok</h2>
+          <p class="text-xs text-slate-400 mt-1 max-w-2xl">Spara systemet när du lämnar in. Fyll i slutliga odds, streck och omsättning vid spelstopp och klicka på Stängning: då ser du om fördelen fanns kvar. Sparas bara i den här webbläsaren.</p>
+        </div>
+        <button id="btn-log-round" class="px-4 py-2 text-xs font-semibold bg-[#10B981] hover:bg-emerald-400 text-slate-950 rounded-lg transition">Spara omgången</button>
+      </div>
+      <div id="log-summary" class="text-xs num text-slate-300 mb-3"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px] text-xs">
+          <thead><tr class="border-b border-[#1E293B] text-[11px] text-slate-400">
+            <th class="py-2 px-2">Datum</th><th class="py-2 px-2">Spel</th><th class="py-2 px-2 text-right">Insats</th>
+            <th class="py-2 px-2 text-right">EV inlämning</th><th class="py-2 px-2 text-right">EV stängning</th><th class="py-2 px-2 text-right">Skift</th>
+            <th class="py-2 px-2 text-right">Utdelning (kr)</th><th class="py-2 px-2"></th>
+          </tr></thead>
+          <tbody id="log-tbody" class="divide-y divide-[#1E293B]/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 border-t border-[#1E293B]/60 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+    <span>Svenska Spel Pool-Optimerare — Kvantitativt beslutsstöd för 8- och 13-matcherspooler.</span>
+    <span>Spela ansvarsfullt. Matematiska estimat garanterar inte vinst på enskilda omgångar.</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GAME CONFIGS & REALISTIC EXAMPLE COUPONS
+    // =========================================================================
+    const SIGNS = ['1', 'X', '2'];
+
+    const GAME_CONFIGS = {
+      topptipset: {
+        label: 'Topptipset',
+        matchesCount: 8,
+        rtp: 0.70,
+        tiers: [{ hits: 8, share: 1.0 }],
+        defaultTurnover: 1500000,
+        defaultExtra: 250000,
+        defaultBudget: 36,
+        defaultOmg: '1894',
+        allowsStakeChange: true,
+        needsOmg: true,
+        example: [
+          { name: 'Arsenal – Man Utd',         o1: 1.38, ox: 5.80, o2: 8.00, s1: 74, sx: 16, s2: 10 },
+          { name: 'Brighton – Ipswich',        o1: 1.30, ox: 6.40, o2: 10.5, s1: 77, sx: 16, s2: 7  },
+          { name: 'Nottingham – Everton',      o1: 2.32, ox: 3.35, o2: 3.40, s1: 45, sx: 30, s2: 25 },
+          { name: 'Sunderland – Crystal P',    o1: 2.75, ox: 3.15, o2: 2.95, s1: 36, sx: 29, s2: 35 },
+          { name: 'Atalanta – Napoli',         o1: 2.50, ox: 4.00, o2: 2.65, s1: 46, sx: 28, s2: 26 },
+          { name: 'Genoa – Udinese',           o1: 2.28, ox: 3.20, o2: 3.55, s1: 51, sx: 31, s2: 18 },
+          { name: 'Torino – Cagliari',         o1: 2.10, ox: 3.40, o2: 3.95, s1: 58, sx: 27, s2: 15 },
+          { name: 'Celta Vigo – Atlético',     o1: 4.10, ox: 3.45, o2: 2.04, s1: 13, sx: 27, s2: 60 },
+        ]
+      },
+      powerplay: {
+        label: 'Powerplay',
+        matchesCount: 8,
+        rtp: 0.70,
+        tiers: [{ hits: 8, share: 1.0 }],
+        defaultTurnover: 900000,
+        defaultExtra: 0,
+        defaultBudget: 32,
+        defaultOmg: '3120',
+        allowsStakeChange: true,
+        needsOmg: true,
+        example: [
+          { name: 'Färjestad – Luleå',         o1: 1.95, ox: 4.20, o2: 3.30, s1: 56, sx: 22, s2: 22 },
+          { name: 'Frölunda – Växjö',          o1: 2.15, ox: 4.10, o2: 2.90, s1: 51, sx: 23, s2: 26 },
+          { name: 'Skellefteå – Brynäs',       o1: 1.82, ox: 4.35, o2: 3.65, s1: 60, sx: 21, s2: 19 },
+          { name: 'Rögle – Leksand',           o1: 2.05, ox: 4.15, o2: 3.10, s1: 49, sx: 24, s2: 27 },
+          { name: 'Timrå – HV71',              o1: 1.75, ox: 4.45, o2: 3.85, s1: 64, sx: 19, s2: 17 },
+          { name: 'Linköping – Örebro',        o1: 2.35, ox: 4.05, o2: 2.65, s1: 44, sx: 24, s2: 32 },
+          { name: 'Malmö – MoDo',              o1: 2.20, ox: 4.10, o2: 2.85, s1: 47, sx: 25, s2: 28 },
+          { name: 'Djurgården – AIK',          o1: 2.10, ox: 4.20, o2: 2.95, s1: 53, sx: 22, s2: 25 },
+        ]
+      },
+      stryktipset: {
+        label: 'Stryktipset',
+        matchesCount: 13,
+        rtp: 0.65,
+        tiers: [
+          { hits: 13, share: 0.40 },
+          { hits: 12, share: 0.23 },
+          { hits: 11, share: 0.12 },
+          { hits: 10, share: 0.25 }
+        ],
+        defaultTurnover: 18000000,
+        defaultExtra: 10000000,
+        defaultBudget: 64,
+        defaultOmg: '',
+        allowsStakeChange: false,
+        needsOmg: false,
+        example: [
+          { name: 'Liverpool – Tottenham',     o1: 1.48, ox: 4.90, o2: 6.20, s1: 72, sx: 16, s2: 12 },
+          { name: 'Man City – Aston Villa',    o1: 1.55, ox: 4.50, o2: 5.60, s1: 69, sx: 18, s2: 13 },
+          { name: 'Chelsea – Fulham',          o1: 1.62, ox: 4.20, o2: 5.20, s1: 66, sx: 20, s2: 14 },
+          { name: 'Newcastle – Bournemouth',   o1: 1.78, ox: 3.95, o2: 4.30, s1: 59, sx: 22, s2: 19 },
+          { name: 'Brentford – Wolves',        o1: 2.05, ox: 3.60, o2: 3.55, s1: 52, sx: 25, s2: 23 },
+          { name: 'West Ham – Leicester',      o1: 1.92, ox: 3.70, o2: 3.90, s1: 58, sx: 23, s2: 19 },
+          { name: 'Leeds – Norwich',           o1: 1.58, ox: 4.20, o2: 5.50, s1: 68, sx: 19, s2: 13 },
+          { name: 'Burnley – Watford',         o1: 1.85, ox: 3.50, o2: 4.40, s1: 57, sx: 24, s2: 19 },
+          { name: 'Sunderland – Bristol C',    o1: 1.95, ox: 3.45, o2: 3.95, s1: 54, sx: 25, s2: 21 },
+          { name: 'Sheffield Utd – Cardiff',   o1: 1.68, ox: 3.80, o2: 5.10, s1: 65, sx: 21, s2: 14 },
+          { name: 'Coventry – Millwall',       o1: 2.15, ox: 3.30, o2: 3.50, s1: 48, sx: 27, s2: 25 },
+          { name: 'Middlesbrough – Hull',      o1: 1.80, ox: 3.75, o2: 4.30, s1: 60, sx: 22, s2: 18 },
+          { name: 'Stoke – Preston',           o1: 2.35, ox: 3.25, o2: 3.15, s1: 44, sx: 28, s2: 28 },
+        ]
+      },
+      europatipset: {
+        label: 'Europatipset',
+        matchesCount: 13,
+        rtp: 0.65,
+        tiers: [
+          { hits: 13, share: 0.40 },
+          { hits: 12, share: 0.23 },
+          { hits: 11, share: 0.12 },
+          { hits: 10, share: 0.25 }
+        ],
+        defaultTurnover: 12000000,
+        defaultExtra: 3000000,
+        defaultBudget: 64,
+        defaultOmg: '',
+        allowsStakeChange: false,
+        needsOmg: false,
+        example: [
+          { name: 'Arsenal – Man Utd',         o1: 1.38, ox: 5.80, o2: 7.50, s1: 77, sx: 14, s2: 9  },
+          { name: 'Brighton – Ipswich',        o1: 1.30, ox: 6.40, o2: 10.5, s1: 81, sx: 14, s2: 5  },
+          { name: 'Nottingham – Everton',      o1: 2.32, ox: 3.35, o2: 3.40, s1: 47, sx: 29, s2: 24 },
+          { name: 'Sunderland – Crystal P',    o1: 2.75, ox: 3.15, o2: 2.95, s1: 36, sx: 29, s2: 35 },
+          { name: 'Atalanta – Napoli',         o1: 2.50, ox: 4.00, o2: 2.65, s1: 48, sx: 26, s2: 26 },
+          { name: 'Genoa – Udinese',           o1: 2.28, ox: 3.20, o2: 3.55, s1: 52, sx: 30, s2: 18 },
+          { name: 'Torino – Cagliari',         o1: 2.10, ox: 3.40, o2: 3.95, s1: 60, sx: 25, s2: 15 },
+          { name: 'Celta Vigo – Atlético',     o1: 4.10, ox: 3.45, o2: 2.04, s1: 13, sx: 26, s2: 61 },
+          { name: 'Deportivo – Real Madrid',   o1: 16.0, ox: 8.00, o2: 1.20, s1: 4,  sx: 9,  s2: 87 },
+          { name: 'Getafe – Levante',          o1: 2.43, ox: 3.30, o2: 3.25, s1: 44, sx: 36, s2: 20 },
+          { name: 'Freiburg – Stuttgart',      o1: 2.02, ox: 3.90, o2: 3.65, s1: 65, sx: 18, s2: 17 },
+          { name: 'Schalke 04 – Mgladbach',    o1: 2.33, ox: 3.80, o2: 3.05, s1: 45, sx: 29, s2: 26 },
+          { name: 'Union SG – Club Brügge',    o1: 2.28, ox: 3.85, o2: 3.00, s1: 55, sx: 26, s2: 19 },
+        ]
+      }
+    };
+
+    // Per-game persistent state so switching tabs keeps edits
+    const gameStates = {};
+    Object.keys(GAME_CONFIGS).forEach(key => {
+      const cfg = GAME_CONFIGS[key];
+      gameStates[key] = {
+        turnover: cfg.defaultTurnover,
+        extra: cfg.defaultExtra,
+        budget: cfg.defaultBudget,
+        stake: 1,
+        omg: cfg.defaultOmg,
+        variant: 'Europa',
+        matches: cfg.example.map(m => ({ ...m, locks: [true, true, true] })),
+      };
+    });
+
+    const appState = {
+      activeGame: 'topptipset',
+      kappa: 1.00,
+      normMethod: 'power',
+      strategy: 'balanced',
+      onlyPosEv: false,
+      sortBy: 'evTotal',
+      sortDir: 'desc',
+      errPts: 1,
+      bankroll: 10000,
+      kellyFraction: 0.25,
+      capPct: 2,
+      calcToken: 0,
+    };
+
+    let lastResults = {
+      topPott: 0,
+      totalPott: 0,
+      candidatePool: [],
+      selectedRows: [],
+      selectedSet: new Set(),
+      matchProbs: [],
+      matchStreck: [],
+      matchOverrounds: [],
+      matchStreckSums: [],
+      totalValidSpace: 0,
+      is13: false,
+    };
+
+    function currentCfg() { return GAME_CONFIGS[appState.activeGame]; }
+    function currentGS() { return gameStates[appState.activeGame]; }
+
+    // =========================================================================
+    // 2. ODDS NORMALIZATION (POWER, SHIN, PROPORTIONAL)
+    // =========================================================================
+    function normalizeOdds(odds, method) {
+      const q = odds.map(d => (d > 1.0001 ? 1 / d : 0.9999));
+      const sumQ = q[0] + q[1] + q[2];
+      const overround = sumQ - 1;
+
+      if (method === 'prop' || sumQ <= 1.00001) {
+        return { probs: q.map(v => v / sumQ), overround };
+      }
+
+      if (method === 'power') {
+        let lo = 1.0, hi = 5.0;
+        while (Math.pow(q[0], hi) + Math.pow(q[1], hi) + Math.pow(q[2], hi) > 1 && hi < 50) hi *= 2;
+        for (let iter = 0; iter < 50; iter++) {
+          const mid = 0.5 * (lo + hi);
+          const s = Math.pow(q[0], mid) + Math.pow(q[1], mid) + Math.pow(q[2], mid);
+          if (s > 1) lo = mid; else hi = mid;
+        }
+        const k = 0.5 * (lo + hi);
+        const raw = q.map(v => Math.pow(v, k));
+        const norm = raw[0] + raw[1] + raw[2];
+        return { probs: raw.map(v => v / norm), overround };
+      }
+
+      if (method === 'shin') {
+        const shinSum = (z) => {
+          let total = 0;
+          const denom = 2 * (1 - z);
+          for (let i = 0; i < 3; i++) {
+            total += (Math.sqrt(z * z + 4 * (1 - z) * (q[i] * q[i] / sumQ)) - z) / denom;
+          }
+          return total;
+        };
+        let lo = 0.0, hi = 0.9999;
+        for (let iter = 0; iter < 55; iter++) {
+          const mid = 0.5 * (lo + hi);
+          if (shinSum(mid) > 1) lo = mid; else hi = mid;
+        }
+        const z = 0.5 * (lo + hi);
+        const denom = 2 * (1 - z);
+        const raw = q.map(qi => (Math.sqrt(z * z + 4 * (1 - z) * (qi * qi / sumQ)) - z) / denom);
+        const norm = raw[0] + raw[1] + raw[2];
+        return { probs: raw.map(v => v / norm), overround };
+      }
+
+      return { probs: q.map(v => v / sumQ), overround };
+    }
+
+    // Exakt EV för 12, 11 och 10 rätt: summerar alla utfall som skiljer sig från raden
+    // i 1, 2 eller 3 matcher. Andel av kupongerna med k rätt i utfallet o är
+    // Π s(o) · e_(13-k)(t) där t = (1-s)/s och e = elementärsymmetriskt polynom.
+    function underTierEV(signs, prob, share, probs, streck, kappaTurnover, pots) {
+      const M = signs.length;
+      let a1 = 0, a2 = 0, a3 = 0;
+      const alt = [];
+      for (let m = 0; m < M; m++) {
+        const s0 = streck[m][signs[m]], p0 = probs[m][signs[m]];
+        const t0 = (1 - s0) / s0;
+        a1 += t0; a2 += t0 * t0; a3 += t0 * t0 * t0;
+        const list = [];
+        for (let x = 0; x < 3; x++) {
+          if (x === signs[m]) continue;
+          const s = streck[m][x], t = (1 - s) / s;
+          list.push([probs[m][x] / p0, s / s0, t - t0, t * t - t0 * t0, t * t * t - t0 * t0 * t0]);
+        }
+        alt.push(list);
+      }
+      let ev12 = 0, ev11 = 0, ev10 = 0;
+      for (let i = 0; i < M; i++) for (const A of alt[i]) {
+        const pA = prob * A[0], sA = share * A[1];
+        const b1 = a1 + A[2], b2 = a2 + A[3], b3 = a3 + A[4];
+        ev12 += pA * poissonPayout(pots[0], kappaTurnover * sA * b1);
+        for (let j = i + 1; j < M; j++) for (const B of alt[j]) {
+          const pB = pA * B[0], sB = sA * B[1];
+          const c1 = b1 + B[2], c2 = b2 + B[3], c3 = b3 + B[4];
+          ev11 += pB * poissonPayout(pots[1], kappaTurnover * sB * (c1 * c1 - c2) / 2);
+          for (let k = j + 1; k < M; k++) for (const C of alt[k]) {
+            const d1 = c1 + C[2], d2 = c2 + C[3], d3 = c3 + C[4];
+            const e3 = (d1 * d1 * d1 - 3 * d1 * d2 + 2 * d3) / 6;
+            ev10 += pB * C[0] * poissonPayout(pots[2], kappaTurnover * sB * C[1] * e3);
+          }
+        }
+      }
+      return ev12 + ev11 + ev10;
+    }
+
+    // Felmarginal: ±δ procentenheter per match, oberoende fel → relativt fel i radens P.
+    function rowRelError(signs, probs, deltaPts) {
+      let sum = 0;
+      for (let m = 0; m < signs.length; m++) {
+        const e = (deltaPts / 100) / probs[m][signs[m]];
+        sum += e * e;
+      }
+      return Math.min(1, Math.sqrt(sum));
+    }
+
+    function currentPots(cfg, gs) {
+      const T = Math.max(1, Number(gs.turnover) || 0), X = Math.max(0, Number(gs.extra) || 0);
+      return cfg.tiers.map((t, i) => t.share * cfg.rtp * T + (i === 0 ? X : 0));
+    }
+
+    // Systemets utfallsfördelning som [sannolikhet, återbetalning per satsad krona].
+    // Utfallen där en vald rad är helt rätt räknas exakt; övriga (13 matcher) simuleras med fast frö.
+    function systemOutcomes(rows, probs, streck, cfg, gs, kappa, samples = 20000) {
+      const n = rows.length;
+      if (!n) return [];
+      if (cfg.matchesCount === 8) return rows.map(r => [r.prob, r.payout / n]);
+      const M = 13, pots = currentPots(cfg, gs), kT = kappa * Math.max(1, Number(gs.turnover) || 0);
+      const pop = new Uint8Array(8192);
+      for (let i = 1; i < 8192; i++) pop[i] = pop[i >> 1] + (i & 1);
+      const mask = signs => { const k = [0, 0, 0]; signs.forEach((s, m) => { k[s] |= 1 << m; }); return k; };
+      const masks = rows.map(r => mask(r.signs));
+      const ret = o => {
+        const k = mask(o), c = [0, 0, 0, 0];
+        for (const q of masks) {
+          const miss = 13 - pop[(q[0] & k[0]) | (q[1] & k[1]) | (q[2] & k[2])];
+          if (miss < 4) c[miss]++;
+        }
+        if (!(c[0] || c[1] || c[2] || c[3])) return 0;
+        let sh = 1, a1 = 0, a2 = 0, a3 = 0;
+        for (let m = 0; m < M; m++) {
+          const s = streck[m][o[m]], t = (1 - s) / s;
+          sh *= s; a1 += t; a2 += t * t; a3 += t * t * t;
+        }
+        const e = [1, a1, (a1 * a1 - a2) / 2, (a1 * a1 * a1 - 3 * a1 * a2 + 2 * a3) / 6];
+        let sum = 0;
+        for (let j = 0; j < 4; j++) if (c[j]) sum += c[j] * poissonPayout(pots[j], kT * sh * e[j]);
+        return sum / n;
+      };
+      const out = rows.map(r => [r.prob, ret(r.signs)]);
+      const pTop = rows.reduce((a, r) => a + r.prob, 0);
+      const key = s => s.reduce((a, v) => a * 3 + v, 0);
+      const chosen = new Set(rows.map(r => key(r.signs)));
+      let seed = 20261220;
+      const rnd = () => {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const sim = [];
+      const o = new Array(M);
+      for (let i = 0; i < samples; i++) {
+        for (let m = 0; m < M; m++) { const u = rnd(); o[m] = u < probs[m][0] ? 0 : u < probs[m][0] + probs[m][1] ? 1 : 2; }
+        if (!chosen.has(key(o))) sim.push(ret(o));
+      }
+      const w = (1 - pTop) / Math.max(1, sim.length);
+      sim.forEach(v => { if (v > 0) out.push([w, v]); });
+      return out;
+    }
+
+    // Kelly för hela systemet: maximera E[log(1 - f + f·R)]. haircut sänker vinstchansen (felmarginal).
+    // Med ett enda utfall blir detta exakt f* = (p·d - 1)/(d - 1).
+    function systemStats(outcomes, haircut) {
+      let mean = 0, sq = 0, pAny = 0, pProfit = 0;
+      for (const [p, R] of outcomes) {
+        mean += p * R; sq += p * R * R;
+        if (R > 0) pAny += p;
+        if (R > 1) pProfit += p;
+      }
+      const sigma = Math.sqrt(Math.max(0, sq - mean * mean));
+      const pLose = 1 - pAny * haircut;
+      const grad = f => {
+        let g = -pLose / (1 - f);
+        for (const [p, R] of outcomes) if (R > 0) g += p * haircut * (R - 1) / (1 - f + f * R);
+        return g;
+      };
+      let kelly = 0;
+      if (grad(0) > 0) {
+        let lo = 0, hi = 0.999999;
+        for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (grad(mid) > 0) lo = mid; else hi = mid; }
+        kelly = lo;
+      }
+      return { mean, sigma, pAny, pProfit, kelly };
+    }
+
+    function roundsNeeded(sigma, edge) { return edge > 0 ? Math.pow(2.33 * sigma / edge, 2) : Infinity; }
+
+    function poissonPayout(pott, lambda) {
+      if (lambda < 1e-6) return pott;
+      const val = pott * (1 - Math.exp(-lambda)) / lambda;
+      return val > pott ? pott : val;
+    }
+
+    // =========================================================================
+    // 3. CALCULATION ENGINE (EXACT 8-MATCH & ASYNC 13-MATCH WITH UNDER-PRIZES)
+    // =========================================================================
+
+    function prepareMatchArrays() {
+      const cfg = currentCfg();
+      const gs = currentGS();
+      const M = cfg.matchesCount;
+      const matchProbs = [];
+      const matchStreck = [];
+      const matchOverrounds = [];
+      const matchStreckSums = [];
+      let totalValidSpace = 1;
+
+      for (let m = 0; m < M; m++) {
+        const match = gs.matches[m];
+        const norm = normalizeOdds([match.o1, match.ox, match.o2], appState.normMethod);
+        matchProbs.push(norm.probs);
+        matchOverrounds.push(norm.overround);
+
+        const sRaw = [
+          Math.max(0.01, Number(match.s1) || 0.01),
+          Math.max(0.01, Number(match.sx) || 0.01),
+          Math.max(0.01, Number(match.s2) || 0.01),
+        ];
+        const sSum = sRaw[0] + sRaw[1] + sRaw[2];
+        matchStreckSums.push(sSum);
+        matchStreck.push(sRaw.map(v => v / sSum));
+
+        const activeSigns = match.locks.filter(Boolean).length;
+        totalValidSpace *= Math.max(1, activeSigns);
+      }
+
+      return { matchProbs, matchStreck, matchOverrounds, matchStreckSums, totalValidSpace };
+    }
+
+    function scoreRow(ev, prob, strategy) {
+      if (strategy === 'max_ev') return ev;
+      if (strategy === 'kelly') return ev * prob;
+      return ev * Math.sqrt(prob); // balanced default
+    }
+
+    let debounceTimer = null;
+    function scheduleCompute(immediate = false) {
+      clearTimeout(debounceTimer);
+      const is13 = currentCfg().matchesCount === 13;
+      if (immediate || !is13) {
+        runCompute();
+      } else {
+        // Light debounce on 13-match games while typing
+        debounceTimer = setTimeout(runCompute, 260);
+      }
+    }
+
+    function runCompute() {
+      const token = ++appState.calcToken;
+      const cfg = currentCfg();
+      const gs = currentGS();
+      const t0 = performance.now();
+
+      const turnover = Math.max(1, Number(gs.turnover) || 0);
+      const extra = Math.max(0, Number(gs.extra) || 0);
+      const budget = Math.max(1, Math.min(1000, Math.floor(Number(gs.budget) || 36)));
+      const kappa = Math.max(0.05, Number(appState.kappa) || 1.0);
+      const is13 = cfg.matchesCount === 13;
+
+      const prepared = prepareMatchArrays();
+      updateMatchLiveCells(prepared);
+
+      if (!is13) {
+        // --- 8-MATCH EXACT ENGINE (<10ms) ---
+        const topPott = cfg.rtp * turnover + extra;
+        const kappaTurnover = kappa * turnover;
+        const { matchProbs, matchStreck } = prepared;
+        const locks = gs.matches.map(m => m.locks);
+
+        const allRows = [];
+        let id = 0;
+
+        for (let i0 = 0; i0 < 3; i0++) {
+          if (!locks[0][i0]) { id += 2187; continue; }
+          const pr0 = matchProbs[0][i0], sr0 = matchStreck[0][i0];
+          for (let i1 = 0; i1 < 3; i1++) {
+            if (!locks[1][i1]) { id += 729; continue; }
+            const pr1 = pr0 * matchProbs[1][i1], sr1 = sr0 * matchStreck[1][i1];
+            for (let i2 = 0; i2 < 3; i2++) {
+              if (!locks[2][i2]) { id += 243; continue; }
+              const pr2 = pr1 * matchProbs[2][i2], sr2 = sr1 * matchStreck[2][i2];
+              for (let i3 = 0; i3 < 3; i3++) {
+                if (!locks[3][i3]) { id += 81; continue; }
+                const pr3 = pr2 * matchProbs[3][i3], sr3 = sr2 * matchStreck[3][i3];
+                for (let i4 = 0; i4 < 3; i4++) {
+                  if (!locks[4][i4]) { id += 27; continue; }
+                  const pr4 = pr3 * matchProbs[4][i4], sr4 = sr3 * matchStreck[4][i4];
+                  for (let i5 = 0; i5 < 3; i5++) {
+                    if (!locks[5][i5]) { id += 9; continue; }
+                    const pr5 = pr4 * matchProbs[5][i5], sr5 = sr4 * matchStreck[5][i5];
+                    for (let i6 = 0; i6 < 3; i6++) {
+                      if (!locks[6][i6]) { id += 3; continue; }
+                      const pr6 = pr5 * matchProbs[6][i6], sr6 = sr5 * matchStreck[6][i6];
+                      for (let i7 = 0; i7 < 3; i7++) {
+                        if (!locks[7][i7]) { id++; continue; }
+                        const prob = pr6 * matchProbs[7][i7];
+                        const share = sr6 * matchStreck[7][i7];
+                        const payout = poissonPayout(topPott, kappaTurnover * share);
+                        const evTop = prob * payout;
+                        allRows.push({
+                          id,
+                          signs: [i0, i1, i2, i3, i4, i5, i6, i7],
+                          prob,
+                          share,
+                          payout,
+                          evTop,
+                          evTotal: evTop,
+                          score: scoreRow(evTop, prob, appState.strategy)
+                        });
+                        id++;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        for (const r of allRows) r.evSafe = r.evTotal * (1 - rowRelError(r.signs, matchProbs, appState.errPts));
+        let candidates = appState.onlyPosEv ? allRows.filter(r => r.evSafe > 1.0) : allRows;
+        candidates.sort((a, b) => b.score - a.score);
+        const selectedRows = candidates.slice(0, budget);
+        const selectedSet = new Set(selectedRows.map(r => r.id));
+
+        lastResults = {
+          topPott,
+          totalPott: topPott,
+          candidatePool: allRows,
+          selectedRows,
+          selectedSet,
+          ...prepared,
+          is13: false,
+        };
+
+        const dt = (performance.now() - t0).toFixed(1);
+        document.getElementById('calc-time-badge').textContent = `${allRows.length.toLocaleString('sv-SE')} rader på ${dt} ms`;
+        setSpinner(false);
+        updateUI();
+        return;
+      }
+
+      // --- 13-MATCH ASYNC CHUNKED ENGINE (UP TO 1,594,323 ROWS) ---
+      setSpinner(true, 'Beräknar 13 matcher...');
+
+      const pott13 = 0.40 * cfg.rtp * turnover + extra;
+      const pott12 = 0.23 * cfg.rtp * turnover;
+      const pott11 = 0.12 * cfg.rtp * turnover;
+      const pott10 = 0.25 * cfg.rtp * turnover;
+      const totalPott = cfg.rtp * turnover + extra;
+      const kappaTurnover = kappa * turnover;
+
+      const { matchProbs, matchStreck } = prepared;
+      const locks = gs.matches.map(m => m.locks);
+
+      // Build allowed signs per match
+      const allowed = locks.map(l => {
+        const arr = [];
+        for (let s = 0; s < 3; s++) if (l[s]) arr.push(s);
+        return arr;
+      });
+
+      // Split 13 matches into outer (first 6 matches: max 729) and inner (last 7 matches: max 2187)
+      const outerCombos = [];
+      (function buildOuter(m, code, pr, sr) {
+        if (m === 6) {
+          outerCombos.push({ code, pr, sr });
+          return;
+        }
+        const a = allowed[m];
+        for (let k = 0; k < a.length; k++) {
+          const s = a[k];
+          buildOuter(m + 1, code * 3 + s, pr * matchProbs[m][s], sr * matchStreck[m][s]);
+        }
+      })(0, 0, 1, 1);
+
+      const innerCountMax = allowed.slice(6).reduce((acc, a) => acc * a.length, 1);
+      const innerCodes = new Int32Array(innerCountMax);
+      const innerProbs = new Float64Array(innerCountMax);
+      const innerShares = new Float64Array(innerCountMax);
+      let innerIdx = 0;
+
+      (function buildInner(m, code, pr, sr) {
+        if (m === 13) {
+          innerCodes[innerIdx] = code;
+          innerProbs[innerIdx] = pr;
+          innerShares[innerIdx] = sr;
+          innerIdx++;
+          return;
+        }
+        const a = allowed[m];
+        for (let k = 0; k < a.length; k++) {
+          const s = a[k];
+          buildInner(m + 1, code * 3 + s, pr * matchProbs[m][s], sr * matchStreck[m][s]);
+        }
+      })(6, 0, 1, 1);
+
+      // Keep top POOL_LIMIT candidates by strategy score
+      const POOL_LIMIT = 3000;
+      const TRIM_AT = 9000;
+      let pool = [];
+      let minScoreInPool = -1;
+      const strat = appState.strategy;
+      const pow3_7 = 2187;
+
+      let outerCursor = 0;
+      const CHUNK_OUTER = 45; // ~98k rows per async frame
+
+      function processChunk() {
+        if (token !== appState.calcToken) return; // Aborted by newer run
+
+        const end = Math.min(outerCombos.length, outerCursor + CHUNK_OUTER);
+        for (let o = outerCursor; o < end; o++) {
+          const oc = outerCombos[o];
+          const baseCode = oc.code * pow3_7;
+          const oPr = oc.pr;
+          const oSr = oc.sr;
+
+          for (let j = 0; j < innerIdx; j++) {
+            const prob = oPr * innerProbs[j];
+            const share = oSr * innerShares[j];
+            const lam = kappaTurnover * share;
+            const payout = lam < 1e-6 ? pott13 : (pott13 * (1 - Math.exp(-lam)) / lam);
+            const ev13 = prob * (payout > pott13 ? pott13 : payout);
+
+            let sc;
+            if (strat === 'max_ev') sc = ev13;
+            else if (strat === 'kelly') sc = ev13 * prob;
+            else sc = ev13 * Math.sqrt(prob);
+
+            if (pool.length < POOL_LIMIT || sc > minScoreInPool) {
+              pool.push({
+                id: baseCode + innerCodes[j],
+                prob,
+                share,
+                payout: payout > pott13 ? pott13 : payout,
+                evTop: ev13,
+                score: sc
+              });
+              if (pool.length >= TRIM_AT) {
+                pool.sort((a, b) => b.score - a.score);
+                pool.length = POOL_LIMIT;
+                minScoreInPool = pool[POOL_LIMIT - 1].score;
+              }
+            }
+          }
+        }
+
+        outerCursor = end;
+        const pct = Math.round((outerCursor / Math.max(1, outerCombos.length)) * 100);
+        setSpinner(true, `Beräknar 13 matcher (${pct}%)...`);
+
+        if (outerCursor < outerCombos.length) {
+          setTimeout(processChunk, 0);
+        } else {
+          // Final trim of candidate pool
+          pool.sort((a, b) => b.score - a.score);
+          if (pool.length > POOL_LIMIT) pool.length = POOL_LIMIT;
+
+          // Decode signs & compute under-prize EV (exact for 12, 11 and 10 rätt)
+          for (let i = 0; i < pool.length; i++) {
+            const r = pool[i];
+            const signs = new Array(13);
+            let tmp = r.id;
+            for (let m = 12; m >= 0; m--) {
+              signs[m] = tmp % 3;
+              tmp = (tmp - signs[m]) / 3;
+            }
+            r.signs = signs;
+
+            r.evTotal = r.evTop + underTierEV(signs, r.prob, r.share, matchProbs, matchStreck, kappaTurnover, [pott12, pott11, pott10]);
+            r.evSafe = r.evTotal * (1 - rowRelError(signs, matchProbs, appState.errPts));
+            r.score = scoreRow(r.evTotal, r.prob, strat);
+          }
+
+          let candidates = appState.onlyPosEv ? pool.filter(r => r.evSafe > 1.0) : pool;
+          candidates.sort((a, b) => b.score - a.score);
+          const selectedRows = candidates.slice(0, budget);
+          const selectedSet = new Set(selectedRows.map(r => r.id));
+
+          lastResults = {
+            topPott: pott13,
+            totalPott,
+            candidatePool: pool,
+            selectedRows,
+            selectedSet,
+            ...prepared,
+            is13: true,
+          };
+
+          const dt = Math.round(performance.now() - t0);
+          document.getElementById('calc-time-badge').textContent =
+            `${prepared.totalValidSpace.toLocaleString('sv-SE')} rader på ${dt} ms`;
+          setSpinner(false);
+          updateUI();
+        }
+      }
+
+      setTimeout(processChunk, 0);
+    }
+
+    function setSpinner(show, text = 'Beräknar...') {
+      const el = document.getElementById('calc-spinner');
+      if (show) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        document.getElementById('calc-spinner-text').textContent = text;
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // 4. FORMATTING & HEADER GENERATION (SVENSKA SPEL SPEC)
+    // =========================================================================
+
+    function fmtKr(val, decimals = 0) {
+      return val.toLocaleString('sv-SE', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }) + ' kr';
+    }
+
+    function fmtNum(val, decimals = 2) {
+      return val.toLocaleString('sv-SE', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtPct(val, decimals = 1) {
+      return (val * 100).toLocaleString('sv-SE', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }) + '%';
+    }
+
+    function buildExportHeader() {
+      const game = appState.activeGame;
+      const gs = currentGS();
+      const omg = (gs.omg || '').trim() || '0000';
+      const stake = currentCfg().allowsStakeChange ? gs.stake : 1;
+
+      if (game === 'topptipset') {
+        if (gs.variant === 'Europa') return `Topptipset,Europa,Omg=${omg},Insats=${stake}`;
+        if (gs.variant === 'Stryk') return `Topptipset,Stryk,Omg=${omg},Insats=${stake}`;
+        return `Topptipset,Omg=${omg},Insats=${stake}`;
+      }
+      if (game === 'powerplay') {
+        return `Powerplay,Omg=${omg},Insats=${stake}`;
+      }
+      if (game === 'stryktipset') return 'Stryktipset';
+      if (game === 'europatipset') return 'Europatipset';
+      return 'Topptipset';
+    }
+
+    function getExportText() {
+      const lines = [buildExportHeader()];
+      lastResults.selectedRows.forEach(r => {
+        lines.push('E,' + r.signs.map(s => SIGNS[s]).join(','));
+      });
+      return lines.join('\n');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colorClass = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+        : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-lg border shadow-xl text-xs font-medium transition-all duration-300 ${colorClass}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING
+    // =========================================================================
+
+    function syncControlsToGame() {
+      const cfg = currentCfg();
+      const gs = currentGS();
+      const is13 = cfg.matchesCount === 13;
+
+      // Active game tab
+      document.querySelectorAll('.game-tab').forEach(btn => {
+        const active = btn.dataset.game === appState.activeGame;
+        btn.classList.toggle('active', active);
+        if (!active) {
+          btn.classList.add('text-slate-300');
+        } else {
+          btn.classList.remove('text-slate-300');
+        }
+      });
+
+      // Topptipset variant toggle
+      const varWrap = document.getElementById('topptipset-variant-wrap');
+      varWrap.style.display = appState.activeGame === 'topptipset' ? 'flex' : 'none';
+      document.querySelectorAll('.variant-btn').forEach(btn => {
+        const active = btn.dataset.variant === gs.variant;
+        btn.className = active
+          ? 'variant-btn px-2.5 py-1 rounded-md font-medium bg-emerald-500/20 text-[#10B981]'
+          : 'variant-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white';
+      });
+
+      // Badges & labels
+      document.getElementById('header-space-badge').textContent = is13 ? '3¹³ = 1 594 323 rader' : '3⁸ = 6 561 rader';
+      document.getElementById('header-pott-label').textContent = is13 ? '13-rättspott:' : '8-rättspott:';
+      document.getElementById('tier-info-badge').textContent = is13
+        ? '4 vinstgrupper (65%): 13 rätt 40% · 12 rätt 23% · 11 rätt 12% · 10 rätt 25%'
+        : '1 vinstgrupp: 8 rätt (70% återbetalning)';
+      document.getElementById('matches-section-title').textContent = `Kupongdata (${cfg.matchesCount} matcher — ${cfg.label})`;
+      document.getElementById('kpi-prob-title').textContent = is13 ? 'Samlad träffchans (13 rätt)' : 'Samlad träffchans (8 rätt)';
+      document.getElementById('kpi-payout-title').textContent = is13 ? 'Snittutdelning (13 rätt)' : 'Snittutdelning (8 rätt)';
+
+      // Inputs
+      document.getElementById('param-turnover').value = gs.turnover;
+      document.getElementById('param-extra').value = gs.extra;
+      document.getElementById('param-budget').value = gs.budget;
+
+      const stakeEl = document.getElementById('param-stake');
+      stakeEl.value = cfg.allowsStakeChange ? gs.stake : 1;
+      stakeEl.disabled = !cfg.allowsStakeChange;
+      stakeEl.classList.toggle('opacity-60', !cfg.allowsStakeChange);
+
+      // Export meta controls
+      const omgWrap = document.getElementById('omg-input-wrap');
+      const smartWrap = document.getElementById('export-meta-controls');
+      if (cfg.needsOmg) {
+        smartWrap.classList.remove('hidden');
+        omgWrap.classList.remove('hidden');
+        document.getElementById('param-omg').value = gs.omg;
+      } else {
+        smartWrap.classList.add('hidden');
+      }
+
+      // Table EV columns
+      const thEvTop = document.getElementById('th-ev-top');
+      const thEvTot = document.getElementById('th-ev-tot');
+      if (is13) {
+        thEvTop.textContent = 'EV (13) ↕';
+        thEvTot.classList.remove('hidden');
+      } else {
+        thEvTop.textContent = 'EV (kr) ↕';
+        thEvTot.classList.add('hidden');
+      }
+
+      renderMatchesTable();
+    }
+
+    function renderMatchesTable() {
+      const tbody = document.getElementById('matches-tbody');
+      const gs = currentGS();
+      tbody.innerHTML = '';
+
+      gs.matches.forEach((m, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/30 transition-colors';
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-center num font-semibold text-slate-400">${idx + 1}</td>
+          <td class="py-2 px-3">
+            <input type="text" data-m="${idx}" data-field="name" value="${escapeHtml(m.name)}"
+              class="w-full input-cell px-2 py-1 text-xs font-medium text-slate-100" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="0.01" min="1.01" data-m="${idx}" data-field="o1" value="${m.o1}"
+              class="w-16 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="0.01" min="1.01" data-m="${idx}" data-field="ox" value="${m.ox}"
+              class="w-16 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="0.01" min="1.01" data-m="${idx}" data-field="o2" value="${m.o2}"
+              class="w-16 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="1" min="1" max="99" data-m="${idx}" data-field="s1" value="${m.s1}"
+              class="w-14 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="1" min="1" max="99" data-m="${idx}" data-field="sx" value="${m.sx}"
+              class="w-14 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td class="py-2 px-1">
+            <input type="number" step="1" min="1" max="99" data-m="${idx}" data-field="s2" value="${m.s2}"
+              class="w-14 input-cell px-1.5 py-1 text-xs num text-right" />
+          </td>
+          <td id="cell-marg-${idx}" class="py-2 px-2 text-right num text-slate-400">—</td>
+          <td id="cell-prob-${idx}" class="py-2 px-3 text-center num text-slate-300">—</td>
+          <td id="cell-ratio-${idx}" class="py-2 px-3 text-center num">—</td>
+          <td class="py-2 px-3 text-center">
+            <div class="inline-flex items-center gap-1">
+              ${[0, 1, 2].map(sIdx => `
+                <button type="button" data-lock-m="${idx}" data-lock-s="${sIdx}"
+                  class="w-7 h-6 rounded text-[11px] font-mono font-bold border transition ${
+                    m.locks[sIdx]
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-[#10B981]'
+                      : 'bg-[#0B1120] border-[#1E293B] text-slate-600 line-through'
+                  }">
+                  ${SIGNS[sIdx]}
+                </button>
+              `).join('')}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const m = Number(e.target.dataset.m);
+          const field = e.target.dataset.field;
+          if (field === 'name') {
+            gs.matches[m].name = e.target.value;
+          } else {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) gs.matches[m][field] = val;
+          }
+          scheduleCompute(false);
+        });
+      });
+
+      tbody.querySelectorAll('button[data-lock-m]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const m = Number(e.currentTarget.dataset.lockM);
+          const s = Number(e.currentTarget.dataset.lockS);
+          const locks = gs.matches[m].locks;
+          if (locks[s] && locks.filter(Boolean).length === 1) {
+            showToast('Minst ett tecken måste vara tillåtet per match.', 'error');
+            return;
+          }
+          locks[s] = !locks[s];
+          renderMatchesTable();
+          scheduleCompute(true);
+        });
+      });
+    }
+
+    function updateMatchLiveCells(prepared) {
+      const { matchProbs, matchStreck, matchOverrounds, matchStreckSums, totalValidSpace } = prepared;
+      document.getElementById('search-space-live').textContent =
+        `(${totalValidSpace.toLocaleString('sv-SE')} tillåtna rader)`;
+
+      for (let i = 0; i < matchProbs.length; i++) {
+        const p = matchProbs[i], s = matchStreck[i], ov = matchOverrounds[i], sSum = matchStreckSums[i];
+        const margEl = document.getElementById(`cell-marg-${i}`);
+        if (margEl) {
+          const sumWarn = Math.abs(sSum - 100) > 0.5
+            ? `<div class="text-[10px] text-[#F59E0B]">Σ${Math.round(sSum)}%</div>` : '';
+          margEl.innerHTML = `<span>${fmtPct(ov, 1)}</span>${sumWarn}`;
+        }
+        const probEl = document.getElementById(`cell-prob-${i}`);
+        if (probEl) {
+          probEl.textContent = `${Math.round(p[0]*100)} / ${Math.round(p[1]*100)} / ${Math.round(p[2]*100)}`;
+        }
+        const ratioEl = document.getElementById(`cell-ratio-${i}`);
+        if (ratioEl) {
+          const ratios = [p[0] / s[0], p[1] / s[1], p[2] / s[2]];
+          ratioEl.innerHTML = ratios.map(r => {
+            let cls = 'text-slate-300';
+            if (r > 1.10) cls = 'text-[#10B981] font-semibold';
+            else if (r < 0.88) cls = 'text-[#F43F5E]';
+            return `<span class="${cls}">${fmtNum(r, 2)}</span>`;
+          }).join('<span class="text-slate-600 mx-1">/</span>');
+        }
+      }
+    }
+
+    function updateUI() {
+      const cfg = currentCfg();
+      const gs = currentGS();
+      const { topPott, totalPott, selectedRows, is13 } = lastResults;
+      const stake = cfg.allowsStakeChange ? gs.stake : 1;
+      const effRtp = totalPott / Math.max(1, gs.turnover);
+
+      // Header pott
+      document.getElementById('header-pott').textContent = fmtKr(topPott, 0);
+      const rtpEl = document.getElementById('header-rtp');
+      rtpEl.textContent = fmtPct(effRtp, 1);
+      rtpEl.className = effRtp >= 1.0
+        ? 'num text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-[#10B981] font-semibold'
+        : 'num text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300';
+
+      // KPIs
+      const n = selectedRows.length;
+      document.getElementById('kpi-cost').textContent = fmtKr(n * stake, 0);
+      document.getElementById('kpi-rows-sub').textContent = `${n} rader × ${stake} kr/rad`;
+      document.getElementById('kpi-eff-rtp').textContent = fmtPct(effRtp, 1);
+
+      if (n > 0) {
+        const avgEvTop = selectedRows.reduce((a, r) => a + r.evTop, 0) / n;
+        const avgEvTot = selectedRows.reduce((a, r) => a + r.evTotal, 0) / n;
+        const totalProb = selectedRows.reduce((a, r) => a + r.prob, 0);
+        const weightedPayout = totalProb > 0
+          ? selectedRows.reduce((a, r) => a + r.prob * r.payout, 0) / totalProb
+          : 0;
+
+        const evEl = document.getElementById('kpi-ev');
+        evEl.textContent = fmtNum(avgEvTot, 2) + ' kr';
+        evEl.className = `text-xl sm:text-2xl font-bold num ${avgEvTot >= 1.0 ? 'text-[#10B981]' : 'text-[#F43F5E]'}`;
+
+        const roiEl = document.getElementById('kpi-roi');
+        roiEl.textContent = fmtPct(avgEvTot, 1);
+        roiEl.className = `text-xs font-semibold num px-1.5 py-0.5 rounded ${
+          avgEvTot >= 1.0 ? 'bg-emerald-500/10 text-[#10B981]' : 'bg-rose-500/10 text-[#F43F5E]'
+        }`;
+
+        document.getElementById('kpi-ev-sub').textContent = is13
+          ? `Varav endast 13 rätt: ${fmtNum(avgEvTop, 2)} kr`
+          : 'Förväntad retur per 1 kr insats';
+
+        document.getElementById('kpi-prob').textContent = totalProb < 0.0001
+          ? fmtPct(totalProb, 4)
+          : fmtPct(totalProb, 2);
+        document.getElementById('kpi-one-in').textContent = totalProb > 0
+          ? `1 på ${Math.round(1 / totalProb).toLocaleString('sv-SE')}`
+          : '—';
+
+        document.getElementById('kpi-payout').textContent = fmtKr(weightedPayout * stake, 0);
+      } else {
+        document.getElementById('kpi-ev').textContent = '0,00 kr';
+        document.getElementById('kpi-roi').textContent = '—';
+        document.getElementById('kpi-prob').textContent = '0,00%';
+        document.getElementById('kpi-one-in').textContent = 'Inga rader valda';
+        document.getElementById('kpi-payout').textContent = '0 kr';
+      }
+
+      renderDecision();
+      saveState();
+      renderSystemProfile();
+      renderSelectedTable();
+      renderExportPreview();
+      drawScatterPlot();
+    }
+
+    function renderDecision() {
+      const set = (id, main, sub, good) => {
+        const el = document.getElementById(id);
+        el.textContent = main;
+        el.className = 'mt-1 text-lg font-bold num ' + (good === undefined ? 'text-white' : good ? 'text-[#10B981]' : 'text-[#F43F5E]');
+        document.getElementById(id + '-sub').textContent = sub;
+      };
+      const { selectedRows: rows, matchProbs, matchStreck } = lastResults;
+      const n = rows.length;
+      if (!n) {
+        ['dec-safe', 'dec-kelly', 'dec-profit', 'dec-rounds'].forEach(id => set(id, '—', 'Inga rader valda'));
+        return;
+      }
+      const cfg = currentCfg(), gs = currentGS();
+      const cost = n * (cfg.allowsStakeChange ? gs.stake : 1);
+      const ev = rows.reduce((a, r) => a + r.evTotal, 0) / n;
+      const safe = rows.reduce((a, r) => a + r.evSafe, 0) / n;
+      const kappa = Math.max(0.05, Number(appState.kappa) || 1);
+      const st = systemStats(systemOutcomes(rows, matchProbs, matchStreck, cfg, gs, kappa), ev > 0 ? safe / ev : 0);
+
+      set('dec-safe', fmtNum(safe, 2) + ' kr', safe > 1
+        ? `Fördelen är större än felmarginalen (EV ${fmtNum(ev, 2)} kr utan avdrag)`
+        : `Avstå: fördelen ryms inte över felmarginalen (EV ${fmtNum(ev, 2)} kr utan avdrag)`, safe > 1);
+
+      const frac = Math.min(st.kelly * appState.kellyFraction, appState.capPct / 100);
+      const maxStake = frac * appState.bankroll;
+      const capped = st.kelly * appState.kellyFraction > appState.capPct / 100;
+      set('dec-kelly', fmtKr(Math.floor(maxStake), 0), `${fmtPct(frac, 3)} av kassan${capped ? ' (taket styr)' : ''}. Systemet kostar ${fmtKr(cost, 0)}`, cost <= maxStake);
+
+      set('dec-profit', fmtPct(st.pProfit, 2), `Någon utdelning alls: ${fmtPct(st.pAny, 2)}`);
+
+      const rounds = roundsNeeded(st.sigma, ev - 1);
+      set('dec-rounds', isFinite(rounds) ? Math.ceil(rounds).toLocaleString('sv-SE') : '—',
+        isFinite(rounds) ? 'Liknande omgångar om EV utan avdrag stämmer' : 'Ingen fördel att bevisa');
+    }
+
+    // =========================================================================
+    // SPARAT LÄGE & LOGGBOK (localStorage)
+    // =========================================================================
+    const STORE_STATE = 'poolopt.state.v1', STORE_LOG = 'poolopt.log.v1';
+    const SAVED_SETTINGS = ['activeGame', 'kappa', 'normMethod', 'strategy', 'onlyPosEv', 'errPts', 'bankroll', 'kellyFraction', 'capPct'];
+    let logEntries = [];
+
+    function store(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+    }
+    function saveState() {
+      const app = {};
+      SAVED_SETTINGS.forEach(k => { app[k] = appState[k]; });
+      store(STORE_STATE, { app, games: gameStates });
+    }
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_STATE));
+        if (s && GAME_CONFIGS[s.app.activeGame]) {
+          SAVED_SETTINGS.forEach(k => { if (typeof s.app[k] === typeof appState[k]) appState[k] = s.app[k]; });
+          Object.keys(GAME_CONFIGS).forEach(k => {
+            const g = s.games[k];
+            if (g && Array.isArray(g.matches) && g.matches.length === GAME_CONFIGS[k].matchesCount) Object.assign(gameStates[k], g);
+          });
+        }
+      } catch { /* trasigt eller blockerat minne: kör med exempelkupongen */ }
+      try {
+        const l = JSON.parse(localStorage.getItem(STORE_LOG));
+        if (Array.isArray(l)) logEntries = l;
+      } catch { /* tom loggbok */ }
+      const val = { 'param-kappa': 'kappa', 'param-norm': 'normMethod', 'param-strategy': 'strategy', 'param-err': 'errPts', 'param-bankroll': 'bankroll', 'param-kelly': 'kellyFraction', 'param-cap': 'capPct' };
+      Object.keys(val).forEach(id => { document.getElementById(id).value = appState[val[id]]; });
+      document.getElementById('param-only-pos-ev').checked = appState.onlyPosEv;
+    }
+
+    const matchKey = gs => gs.matches.map(m => m.name).join('|');
+
+    // EV per krona för sparade rader med de odds, streck och den omsättning som är ifyllda nu
+    function evalSavedRows(rows) {
+      const cfg = currentCfg(), gs = currentGS();
+      const { matchProbs, matchStreck } = prepareMatchArrays();
+      const pots = currentPots(cfg, gs);
+      const kT = Math.max(0.05, Number(appState.kappa) || 1) * Math.max(1, Number(gs.turnover) || 0);
+      let sum = 0;
+      rows.forEach(str => {
+        const signs = [...str].map(c => SIGNS.indexOf(c));
+        let p = 1, s = 1;
+        signs.forEach((x, m) => { p *= matchProbs[m][x]; s *= matchStreck[m][x]; });
+        sum += p * poissonPayout(pots[0], kT * s);
+        if (signs.length === 13) sum += underTierEV(signs, p, s, matchProbs, matchStreck, kT, pots.slice(1));
+      });
+      return sum / rows.length;
+    }
+
+    function saveLog() {
+      if (!store(STORE_LOG, logEntries)) showToast('Loggboken kunde inte sparas i webbläsaren.', 'error');
+      renderLog();
+    }
+
+    function renderLog() {
+      const tbody = document.getElementById('log-tbody');
+      const has = v => typeof v === 'number' && isFinite(v);
+      tbody.innerHTML = logEntries.length ? logEntries.map((e, i) => {
+        const shift = has(e.evClose) ? e.evClose - e.evEntry : null;
+        return `<tr>
+          <td class="py-2 px-2 num text-slate-300">${escapeHtml(e.date)}</td>
+          <td class="py-2 px-2">${escapeHtml(e.label)}</td>
+          <td class="py-2 px-2 text-right num">${fmtKr(e.cost, 0)}</td>
+          <td class="py-2 px-2 text-right num">${fmtNum(e.evEntry, 2)}</td>
+          <td class="py-2 px-2 text-right num">${has(e.evClose) ? fmtNum(e.evClose, 2) : '—'}</td>
+          <td class="py-2 px-2 text-right num ${shift === null ? '' : shift >= 0 ? 'text-[#10B981]' : 'text-[#F43F5E]'}">${shift === null ? '—' : (shift > 0 ? '+' : '') + fmtNum(shift, 2)}</td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" data-log-pay="${i}" aria-label="Utdelning i kronor" value="${has(e.payout) ? e.payout : ''}" class="w-24 input-cell px-1.5 py-1 text-xs num text-right" /></td>
+          <td class="py-2 px-2 text-right whitespace-nowrap">
+            <button data-log-close="${i}" class="px-2 py-1 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200">Stängning</button>
+            <button data-log-del="${i}" class="px-2 py-1 rounded text-slate-400 hover:text-white">Ta bort</button>
+          </td></tr>`;
+      }).join('') : '<tr><td colspan="8" class="py-6 text-center text-slate-500">Inga sparade omgångar än.</td></tr>';
+
+      const done = logEntries.filter(e => has(e.payout));
+      const closed = logEntries.filter(e => has(e.evClose));
+      const parts = [];
+      if (done.length) {
+        const cost = done.reduce((a, e) => a + e.cost, 0), pay = done.reduce((a, e) => a + e.payout, 0);
+        parts.push(`${done.length} rättade: insats ${fmtKr(cost, 0)}, utdelning ${fmtKr(pay, 0)}, netto ${fmtKr(pay - cost, 0)}`);
+      }
+      if (closed.length) parts.push(`Snittskift till stängning: ${fmtNum(closed.reduce((a, e) => a + e.evClose - e.evEntry, 0) / closed.length, 2)} kr (${closed.length} omgångar)`);
+      document.getElementById('log-summary').textContent = parts.join(' · ');
+    }
+
+    function bindDecisionAndLog() {
+      const bindNum = (id, key, max) => document.getElementById(id).addEventListener('input', e => {
+        appState[key] = Math.min(max, Math.max(0, parseFloat(e.target.value) || 0));
+        if (key === 'errPts') scheduleCompute(false); else { renderDecision(); saveState(); }
+      });
+      bindNum('param-err', 'errPts', 10);
+      bindNum('param-bankroll', 'bankroll', 1e12);
+      bindNum('param-cap', 'capPct', 100);
+      document.getElementById('param-kelly').addEventListener('change', e => {
+        appState.kellyFraction = parseFloat(e.target.value); renderDecision(); saveState();
+      });
+      document.getElementById('btn-log-round').addEventListener('click', () => {
+        const rows = lastResults.selectedRows, cfg = currentCfg(), gs = currentGS();
+        if (!rows.length) { showToast('Inga rader att spara.', 'error'); return; }
+        if (!document.getElementById('calc-spinner').classList.contains('hidden')) { showToast('Vänta tills beräkningen är klar.', 'error'); return; }
+        logEntries.unshift({
+          date: new Date().toLocaleDateString('sv-SE'), game: appState.activeGame,
+          label: cfg.label + (cfg.needsOmg && gs.omg ? ` omg ${gs.omg}` : ''), key: matchKey(gs),
+          cost: rows.length * (cfg.allowsStakeChange ? gs.stake : 1),
+          evEntry: rows.reduce((a, r) => a + r.evTotal, 0) / rows.length, evClose: null, payout: null,
+          rows: rows.map(r => r.signs.map(s => SIGNS[s]).join('')),
+        });
+        saveLog();
+        showToast('Omgången är sparad i loggboken.');
+      });
+      const tbody = document.getElementById('log-tbody');
+      tbody.addEventListener('change', e => {
+        const i = e.target.dataset.logPay;
+        if (i === undefined) return;
+        const v = parseFloat(e.target.value);
+        logEntries[i].payout = v >= 0 ? v : null;
+        saveLog();
+      });
+      tbody.addEventListener('click', e => {
+        const { logClose, logDel } = e.target.dataset;
+        if (logClose !== undefined) {
+          const entry = logEntries[logClose];
+          if (entry.game !== appState.activeGame || entry.key !== matchKey(currentGS())) {
+            showToast('Öppna samma spel med samma matcher först, och fyll i slutliga siffror.', 'error'); return;
+          }
+          entry.evClose = evalSavedRows(entry.rows);
+          saveLog();
+        } else if (logDel !== undefined && confirm('Ta bort omgången ur loggboken?')) {
+          logEntries.splice(logDel, 1); saveLog();
+        }
+      });
+    }
+
+    function renderSystemProfile() {
+      const container = document.getElementById('profile-container');
+      const { selectedRows, matchProbs, matchStreck } = lastResults;
+      const gs = currentGS();
+      const n = selectedRows.length;
+      container.innerHTML = '';
+
+      for (let m = 0; m < gs.matches.length; m++) {
+        const counts = [0, 0, 0];
+        for (let i = 0; i < n; i++) counts[selectedRows[i].signs[m]]++;
+        const pct = n > 0 ? counts.map(c => (c / n) * 100) : [0, 0, 0];
+        const p = matchProbs[m], s = matchStreck[m];
+
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'bg-[#0B1120] border border-[#1E293B] rounded-lg px-3 py-2';
+        rowDiv.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-medium text-slate-200 truncate pr-2"><span class="num text-slate-500 mr-1">${m + 1}.</span>${escapeHtml(gs.matches[m].name)}</span>
+            <span class="num text-slate-400 shrink-0">
+              <span class="text-[#10B981]">${Math.round(pct[0])}%</span> /
+              <span class="text-[#F59E0B]">${Math.round(pct[1])}%</span> /
+              <span class="text-sky-400">${Math.round(pct[2])}%</span>
+            </span>
+          </div>
+          <div class="h-1.5 w-full rounded-full overflow-hidden flex bg-slate-800">
+            <div style="width:${pct[0]}%" class="bg-[#10B981]"></div>
+            <div style="width:${pct[1]}%" class="bg-[#F59E0B]"></div>
+            <div style="width:${pct[2]}%" class="bg-sky-400"></div>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-[10px] num text-slate-500">
+            <span>p: ${Math.round(p[0]*100)}/${Math.round(p[1]*100)}/${Math.round(p[2]*100)}</span>
+            <span>s: ${Math.round(s[0]*100)}/${Math.round(s[1]*100)}/${Math.round(s[2]*100)}</span>
+          </div>
+        `;
+        container.appendChild(rowDiv);
+      }
+    }
+
+    function renderSelectedTable() {
+      const tbody = document.getElementById('selected-rows-tbody');
+      const { selectedRows, is13 } = lastResults;
+      const stake = currentCfg().allowsStakeChange ? currentGS().stake : 1;
+      const rows = [...selectedRows];
+
+      rows.sort((a, b) => {
+        const diff = (a[appState.sortBy] || 0) - (b[appState.sortBy] || 0);
+        return appState.sortDir === 'desc' ? -diff : diff;
+      });
+
+      document.getElementById('table-count-badge').textContent = `${rows.length} rader`;
+      tbody.innerHTML = '';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">Inga rader matchar nuvarande filter.</td></tr>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      rows.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/35 transition-colors';
+        const badges = r.signs.map(sIdx => {
+          const ch = SIGNS[sIdx];
+          const cls = sIdx === 0
+            ? 'bg-emerald-500/15 text-[#10B981] border-emerald-500/30'
+            : sIdx === 1
+              ? 'bg-amber-500/15 text-[#F59E0B] border-amber-500/30'
+              : 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+          return `<span class="inline-flex items-center justify-center w-4 h-5 rounded text-[10px] font-mono font-bold border ${cls}">${ch}</span>`;
+        }).join('');
+
+        const evTopCls = r.evTop >= 1.0 ? 'text-[#10B981] font-semibold' : 'text-slate-300';
+        const evTotCls = r.evTotal >= 1.0 ? 'text-[#10B981] font-semibold' : 'text-[#F43F5E]';
+
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 text-center num text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-2.5"><div class="flex items-center gap-0.5">${badges}</div></td>
+          <td class="py-2 px-2.5 text-right num text-slate-300">${r.prob < 0.0001 ? fmtPct(r.prob, 4) : fmtPct(r.prob, 3)}</td>
+          <td class="py-2 px-2.5 text-right num text-amber-300">${fmtKr(r.payout * stake, 0)}</td>
+          <td class="py-2 px-2.5 text-right num ${is13 ? evTopCls : evTotCls}">${fmtNum(r.evTop, 2)}</td>
+          ${is13 ? `<td class="py-2 px-2.5 text-right num ${evTotCls}">${fmtNum(r.evTotal, 2)}</td>` : ''}
+        `;
+        frag.appendChild(tr);
+      });
+      tbody.appendChild(frag);
+    }
+
+    function renderExportPreview() {
+      const header = buildExportHeader();
+      const badge = document.getElementById('live-header-badge');
+      if (badge) badge.textContent = header;
+      document.getElementById('export-preview').textContent = getExportText();
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE LOG-LOG SCATTER PLOT (P vs EXPECTED PAYOUT)
+    // =========================================================================
+
+    let plotMeta = { padL: 58, padR: 18, padT: 18, padB: 38, minLogX: -6, maxLogX: -1, minLogY: 2, maxLogY: 7, width: 600, height: 340 };
+
+    function drawScatterPlot(highlightId = null) {
+      const canvas = document.getElementById('scatter-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(300, Math.floor(rect.width));
+      const H = Math.max(280, Math.floor(rect.height));
+
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#0B1120';
+      ctx.fillRect(0, 0, W, H);
+
+      const rows = lastResults.candidatePool;
+      if (!rows || !rows.length) return;
+
+      let minP = Infinity, maxP = 0, minPay = Infinity, maxPay = lastResults.topPott;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.prob > 0 && r.prob < minP) minP = r.prob;
+        if (r.prob > maxP) maxP = r.prob;
+        if (r.payout > 0 && r.payout < minPay) minPay = r.payout;
+        if (r.payout > maxPay) maxPay = r.payout;
+      }
+
+      const minLogX = Math.floor(Math.log10(Math.max(1e-9, minP)));
+      const maxLogX = Math.ceil(Math.log10(Math.max(1e-5, maxP)));
+      const minLogY = Math.floor(Math.log10(Math.max(10, minPay * 0.8)));
+      const maxLogY = Math.ceil(Math.log10(Math.max(1000, maxPay * 1.35)));
+
+      const padL = 54, padR = 18, padT = 18, padB = 36;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      plotMeta = { padL, padR, padT, padB, minLogX, maxLogX, minLogY, maxLogY, width: W, height: H };
+
+      const toX = (p) => padL + ((Math.log10(Math.max(1e-9, p)) - minLogX) / Math.max(0.5, maxLogX - minLogX)) * plotW;
+      const toY = (pay) => padT + plotH - ((Math.log10(Math.max(10, pay)) - minLogY) / Math.max(0.5, maxLogY - minLogY)) * plotH;
+
+      // Grid Y (payout decades)
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748B';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let exp = minLogY; exp <= maxLogY; exp++) {
+        const val = Math.pow(10, exp);
+        const y = toY(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        const label = val >= 1e6 ? (val / 1e6) + 'M' : val >= 1e3 ? (val / 1e3) + 'k' : String(val);
+        ctx.fillText(label, padL - 6, y);
+      }
+
+      // Grid X (probability decades)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let exp = minLogX; exp <= maxLogX; exp++) {
+        const val = Math.pow(10, exp);
+        const x = toX(val);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+        const pctVal = val * 100;
+        const label = pctVal >= 1 ? pctVal.toFixed(0) + '%' : pctVal >= 0.01 ? pctVal.toFixed(2) + '%' : '10^' + exp;
+        ctx.fillText(label, x, padT + plotH + 6);
+      }
+
+      // Axis label
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px "Inter", sans-serif';
+      ctx.fillText('Sannolikhet P(r) (log-skala)', padL + plotW / 2, H - 12);
+
+      // Pott-tak line
+      const yCap = toY(lastResults.topPott);
+      if (yCap >= padT && yCap <= padT + plotH) {
+        ctx.save();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, yCap);
+        ctx.lineTo(W - padR, yCap);
+        ctx.stroke();
+        ctx.fillStyle = '#F59E0B';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText('Pott-tak: ' + fmtKr(lastResults.topPott, 0), padL + 6, yCap - 4);
+        ctx.restore();
+      }
+
+      // Unselected points
+      const selSet = lastResults.selectedSet;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (selSet.has(r.id)) continue;
+        const x = toX(r.prob);
+        const y = toY(r.payout);
+        ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
+
+      // Selected points
+      for (let i = 0; i < lastResults.selectedRows.length; i++) {
+        const r = lastResults.selectedRows[i];
+        const x = toX(r.prob);
+        const y = toY(r.payout);
+        ctx.beginPath();
+        ctx.arc(x, y, highlightId === r.id ? 5.5 : 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#10B981';
+        ctx.fill();
+        ctx.strokeStyle = '#0B1120';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (highlightId !== null && !selSet.has(highlightId)) {
+        const hr = rows.find(r => r.id === highlightId);
+        if (hr) {
+          ctx.beginPath();
+          ctx.arc(toX(hr.prob), toY(hr.payout), 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#F8FAFC';
+          ctx.fill();
+        }
+      }
+    }
+
+    function setupCanvasHover() {
+      const canvas = document.getElementById('scatter-canvas');
+      const tooltip = document.getElementById('scatter-tooltip');
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const { padL, padR, padT, padB, minLogX, maxLogX, minLogY, maxLogY, width, height } = plotMeta;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+
+        const toX = (p) => padL + ((Math.log10(Math.max(1e-9, p)) - minLogX) / Math.max(0.5, maxLogX - minLogX)) * plotW;
+        const toY = (pay) => padT + plotH - ((Math.log10(Math.max(10, pay)) - minLogY) / Math.max(0.5, maxLogY - minLogY)) * plotH;
+
+        let closest = null, bestDist = 144;
+        for (let i = 0; i < lastResults.selectedRows.length; i++) {
+          const r = lastResults.selectedRows[i];
+          const dx = toX(r.prob) - mx, dy = toY(r.payout) - my;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestDist) { bestDist = d2; closest = r; }
+        }
+        if (!closest) {
+          const rows = lastResults.candidatePool;
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            const dx = toX(r.prob) - mx, dy = toY(r.payout) - my;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestDist) { bestDist = d2; closest = r; }
+          }
+        }
+
+        if (closest) {
+          tooltip.classList.remove('hidden');
+          document.getElementById('tt-row').textContent = closest.signs.map(s => SIGNS[s]).join('-');
+          document.getElementById('tt-prob').textContent = closest.prob < 0.0001 ? fmtPct(closest.prob, 4) : fmtPct(closest.prob, 3);
+          document.getElementById('tt-payout').textContent = fmtKr(closest.payout, 0);
+          document.getElementById('tt-ev-label').textContent = lastResults.is13 ? 'EV (13 rätt):' : 'EV:';
+          const evEl = document.getElementById('tt-ev');
+          evEl.textContent = fmtNum(closest.evTop, 2) + ' kr';
+          evEl.className = `num text-right font-semibold ${closest.evTop >= 1 ? 'text-[#10B981]' : 'text-slate-200'}`;
+
+          const totLbl = document.getElementById('tt-ev-tot-label');
+          const totVal = document.getElementById('tt-ev-tot');
+          if (lastResults.is13) {
+            totLbl.classList.remove('hidden');
+            totVal.classList.remove('hidden');
+            totVal.textContent = fmtNum(closest.evTotal, 2) + ' kr';
+          } else {
+            totLbl.classList.add('hidden');
+            totVal.classList.add('hidden');
+          }
+
+          const ttW = tooltip.offsetWidth || 200;
+          const ttH = tooltip.offsetHeight || 100;
+          let left = mx + 14, top = my - ttH / 2;
+          if (left + ttW > width - 8) left = mx - ttW - 14;
+          if (top < 8) top = 8;
+          if (top + ttH > height - 8) top = height - ttH - 8;
+          tooltip.style.left = left + 'px';
+          tooltip.style.top = top + 'px';
+          drawScatterPlot(closest.id);
+        } else {
+          tooltip.classList.add('hidden');
+          drawScatterPlot(null);
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        tooltip.classList.add('hidden');
+        drawScatterPlot(null);
+      });
+    }
+
+    // =========================================================================
+    // 7. SMART PASTE PARSER (CSV + RAW SVENSKA SPEL TEXT)
+    // =========================================================================
+
+    function parsePastedMatches(rawText, expectedCount) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // Attempt 1: CSV / Semicolon / Tab format
+      const csvParsed = [];
+      for (const line of lines) {
+        let sep = null;
+        if (line.includes('\t')) sep = '\t';
+        else if (line.includes(';')) sep = ';';
+        else if ((line.match(/,/g) || []).length >= 6) sep = ',';
+        if (!sep) continue;
+
+        let parts = line.split(sep).map(p => p.trim());
+        if (sep === ',') {
+          // "1,85, 3,60": komma + mellanslag skiljer fälten, ensamt komma är decimaltecken
+          const spaced = line.split(/,\s+/).map(p => p.trim());
+          if (spaced.length === 7) parts = spaced;
+          else if (parts.length === 10) parts = [parts[0], parts[1] + '.' + parts[2], parts[3] + '.' + parts[4], parts[5] + '.' + parts[6], ...parts.slice(7)];
+          else if (parts.length !== 7) continue;
+        }
+        if (parts.length >= 7) {
+          const toNum = (v) => parseFloat(v.replace(',', '.').replace('%', ''));
+          const o1 = toNum(parts[1]), ox = toNum(parts[2]), o2 = toNum(parts[3]);
+          const s1 = toNum(parts[4]), sx = toNum(parts[5]), s2 = toNum(parts[6]);
+          const oddsOk = [o1, ox, o2].every(v => v > 1);
+          const streckOk = [s1, sx, s2].every(v => v > 0) && Math.abs(s1 + sx + s2 - 100) <= 5;
+          if (oddsOk && streckOk) {
+            csvParsed.push({ name: parts[0], o1, ox, o2, s1, sx, s2, locks: [true, true, true] });
+          }
+        }
+      }
+      if (csvParsed.length >= expectedCount) {
+        return csvParsed.slice(0, expectedCount);
+      }
+
+      // Attempt 2: Raw pasted text from Svenska Spel coupon page
+      // Looks for match names (containing '-' or '–'), 3 percentages (xx%), and 3 decimal odds (x,xx or x.xx)
+      const pctRegex = /\b(\d{1,2})\s*%/g;
+      const oddRegex = /\b(\d{1,2}[.,]\d{2})\b/g;
+
+      const allPcts = [];
+      const allOdds = [];
+      const teamLines = [];
+
+      for (const line of lines) {
+        // Team name heuristic: contains '-' or '–', has letters, not just numbers
+        if (/[A-Za-zÅÄÖåäö].*[-–].*[A-Za-zÅÄÖåäö]/.test(line) && !/svenska folket|odds/i.test(line)) {
+          const cleaned = line.replace(/^\d+\.?\s+/, '').replace(/\s+\d{1,2}(\s*%|[.,]\d{2}\b).*$/, '').trim();
+          if (cleaned.length >= 5 && cleaned.length <= 60) {
+            teamLines.push(cleaned);
+          }
+        }
+        let m;
+        while ((m = pctRegex.exec(line)) !== null) allPcts.push(parseFloat(m[1]));
+        while ((m = oddRegex.exec(line)) !== null) {
+          const v = parseFloat(m[1].replace(',', '.'));
+          if (v >= 1.01 && v <= 99.0) allOdds.push(v);
+        }
+      }
+
+      if (allPcts.length >= expectedCount * 3 && allOdds.length >= expectedCount * 3) {
+        const result = [];
+        for (let i = 0; i < expectedCount; i++) {
+          result.push({
+            name: teamLines[i] || `Match ${i + 1}`,
+            o1: allOdds[i * 3],
+            ox: allOdds[i * 3 + 1],
+            o2: allOdds[i * 3 + 2],
+            s1: allPcts[i * 3],
+            sx: allPcts[i * 3 + 1],
+            s2: allPcts[i * 3 + 2],
+            locks: [true, true, true],
+          });
+        }
+        return result;
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & SMART HEADER PARSER
+    // =========================================================================
+
+    function bindEvents() {
+      // Game tabs
+      document.querySelectorAll('.game-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.activeGame = btn.dataset.game;
+          syncControlsToGame();
+          scheduleCompute(true);
+        });
+      });
+
+      // Topptipset sub-variant
+      document.querySelectorAll('.variant-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentGS().variant = btn.dataset.variant;
+          syncControlsToGame();
+          renderExportPreview();
+        });
+      });
+
+      // Numeric parameters
+      const bindGSNum = (id, key) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          currentGS()[key] = parseFloat(e.target.value) || 0;
+          scheduleCompute(false);
+        });
+      };
+      bindGSNum('param-turnover', 'turnover');
+      bindGSNum('param-extra', 'extra');
+      bindGSNum('param-budget', 'budget');
+
+      document.getElementById('param-stake').addEventListener('change', (e) => {
+        currentGS().stake = parseInt(e.target.value, 10) || 1;
+        updateUI();
+      });
+
+      document.getElementById('param-kappa').addEventListener('input', (e) => {
+        appState.kappa = parseFloat(e.target.value) || 1.0;
+        scheduleCompute(false);
+      });
+
+      document.getElementById('param-norm').addEventListener('change', (e) => {
+        appState.normMethod = e.target.value;
+        scheduleCompute(true);
+      });
+
+      document.getElementById('param-strategy').addEventListener('change', (e) => {
+        appState.strategy = e.target.value;
+        scheduleCompute(true);
+      });
+
+      document.getElementById('param-only-pos-ev').addEventListener('change', (e) => {
+        appState.onlyPosEv = e.target.checked;
+        scheduleCompute(true);
+      });
+
+      document.getElementById('btn-recalc').addEventListener('click', () => scheduleCompute(true));
+
+      document.getElementById('param-omg').addEventListener('input', (e) => {
+        currentGS().omg = e.target.value.trim();
+        renderExportPreview();
+      });
+
+      // Smart Header Paste (e.g. Topptipset,Europa,Omg=1894,Insats=1)
+      document.getElementById('smart-header-paste').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (!val) return;
+        const lower = val.toLowerCase();
+        if (lower.startsWith('powerplay')) {
+          appState.activeGame = 'powerplay';
+        } else if (lower.startsWith('topptipset')) {
+          appState.activeGame = 'topptipset';
+          if (lower.includes(',europa')) gameStates.topptipset.variant = 'Europa';
+          else if (lower.includes(',stryk')) gameStates.topptipset.variant = 'Stryk';
+          else gameStates.topptipset.variant = 'Fristående';
+        }
+        const omgMatch = val.match(/omg\s*=\s*(\d+)/i);
+        if (omgMatch) currentGS().omg = omgMatch[1];
+
+        const insatsMatch = val.match(/insats\s*=\s*(\d+)/i);
+        if (insatsMatch && currentCfg().allowsStakeChange) {
+          const st = parseInt(insatsMatch[1], 10);
+          if ([1, 2, 3, 5, 10].includes(st)) currentGS().stake = st;
+        }
+
+        syncControlsToGame();
+        renderExportPreview();
+        scheduleCompute(true);
+        showToast('Rubrikrad tolkad och ifylld automatiskt!');
+      });
+
+      // Reset locks & example
+      document.getElementById('reset-locks-btn').addEventListener('click', () => {
+        currentGS().matches.forEach(m => { m.locks = [true, true, true]; });
+        renderMatchesTable();
+        scheduleCompute(true);
+        showToast('Alla teckenfilter återställda.');
+      });
+
+      document.getElementById('load-example-btn').addEventListener('click', () => {
+        const cfg = currentCfg();
+        const gs = currentGS();
+        gs.turnover = cfg.defaultTurnover;
+        gs.extra = cfg.defaultExtra;
+        gs.budget = cfg.defaultBudget;
+        gs.matches = cfg.example.map(m => ({ ...m, locks: [true, true, true] }));
+        syncControlsToGame();
+        scheduleCompute(true);
+        showToast(`Exempelkupong för ${cfg.label} laddad.`);
+      });
+
+      // Table sorting
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const col = th.dataset.sort;
+          if (appState.sortBy === col) appState.sortDir = appState.sortDir === 'desc' ? 'asc' : 'desc';
+          else { appState.sortBy = col; appState.sortDir = 'desc'; }
+          renderSelectedTable();
+        });
+      });
+
+      // Paste modal
+      const modal = document.getElementById('paste-modal');
+      const pasteInput = document.getElementById('paste-input');
+      const pasteErr = document.getElementById('paste-error');
+      const closeModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pasteErr.classList.add('hidden');
+      };
+
+      document.getElementById('open-paste-modal').addEventListener('click', () => {
+        document.getElementById('paste-modal-subtitle').textContent =
+          `Klistra in ${currentCfg().matchesCount} matcher för ${currentCfg().label} (CSV eller råtext från Svenska Spel).`;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        pasteInput.focus();
+      });
+      document.getElementById('close-paste-modal').addEventListener('click', closeModal);
+      document.getElementById('cancel-paste-btn').addEventListener('click', closeModal);
+
+      document.getElementById('apply-paste-btn').addEventListener('click', () => {
+        const expected = currentCfg().matchesCount;
+        const parsed = parsePastedMatches(pasteInput.value, expected);
+        if (!parsed) {
+          pasteErr.textContent = `Kunde inte tolka ${expected} kompletta matcher. Kontrollera att alla odds och streckprocent finns med.`;
+          pasteErr.classList.remove('hidden');
+          return;
+        }
+        currentGS().matches = parsed;
+        renderMatchesTable();
+        scheduleCompute(true);
+        closeModal();
+        showToast(`${expected} matcher inlästa för ${currentCfg().label}!`);
+      });
+
+      // Download .txt
+      document.getElementById('btn-download-txt').addEventListener('click', () => {
+        if (!lastResults.selectedRows.length) {
+          showToast('Inga rader att ladda ner.', 'error');
+          return;
+        }
+        const txt = getExportText();
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `${appState.activeGame}_${dateStr}_${lastResults.selectedRows.length}rader.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Fil nedladdad för Svenska Spel!');
+      });
+
+      // Copy rows
+      document.getElementById('btn-copy-txt').addEventListener('click', () => {
+        const txt = getExportText();
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Rubrik och rader kopierade till urklipp!');
+        } catch {
+          showToast('Kunde inte kopiera automatiskt.', 'error');
+        }
+        ta.remove();
+      });
+
+      // Export JSON log
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const cfg = currentCfg();
+        const gs = currentGS();
+        const logObj = {
+          timestamp: new Date().toISOString(),
+          game: cfg.label,
+          header: buildExportHeader(),
+          parameters: {
+            turnover: gs.turnover,
+            extra: gs.extra,
+            rtp: cfg.rtp,
+            budget: gs.budget,
+            stake: cfg.allowsStakeChange ? gs.stake : 1,
+            kappa: appState.kappa,
+            normMethod: appState.normMethod,
+            strategy: appState.strategy,
+          },
+          matches: gs.matches.map((m, i) => ({
+            match: i + 1,
+            name: m.name,
+            odds: [m.o1, m.ox, m.o2],
+            streck: [m.s1, m.sx, m.s2],
+            trueProbs: lastResults.matchProbs[i],
+            locks: m.locks,
+          })),
+          selectedRows: lastResults.selectedRows.map(r => ({
+            row: r.signs.map(s => SIGNS[s]).join('-'),
+            prob: r.prob,
+            expectedTopPayout: Math.round(r.payout),
+            evTop: Number(r.evTop.toFixed(4)),
+            evTotal: Number(r.evTotal.toFixed(4)),
+          }))
+        };
+        const blob = new Blob([JSON.stringify(logObj, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${appState.activeGame}_analyslogg_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Analyslogg (.json) exporterad!');
+      });
+
+      window.addEventListener('resize', () => drawScatterPlot());
+    }
+
+    // =========================================================================
+    // 9. INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      bindDecisionAndLog();
+      renderLog();
+      setupCanvasHover();
+      syncControlsToGame();
+      scheduleCompute(true);
+    });
+  </script>
+</body>
+</html>
